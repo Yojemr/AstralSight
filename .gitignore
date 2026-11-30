@@ -32,3 +32,14 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+.neon
+
+# Enlace local de Neon
+/.neon
+
+# Configuración de despliegue e informes locales
+.vercel/
+/frontend/outputs/
+
+.vercel
+.env*

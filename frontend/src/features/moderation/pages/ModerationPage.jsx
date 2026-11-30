@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  Box, Button, Chip, Container, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack,
+  Alert, Box, Button, Chip, Container, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Stack,
   Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography,
 } from '@mui/material'
 import { getObject } from '../../explorer/data/catalog'
@@ -10,17 +10,28 @@ export default function ModerationPage({ observations, onReview }) {
   const [filter, setFilter] = useState('pending')
   const [selectedId, setSelectedId] = useState(null)
   const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const entries = observations.filter((entry) => entry.status === filter)
   const selected = observations.find((entry) => entry.id === selectedId)
 
   function closeReview() {
     setSelectedId(null)
     setReason('')
+    setError('')
   }
 
-  function submitReview(status) {
-    onReview(selected.id, status, status === 'rejected' ? reason.trim() : '')
-    closeReview()
+  async function submitReview(status) {
+    setBusy(true)
+    setError('')
+    try {
+      await onReview(selected.id, status, status === 'rejected' ? reason.trim() : '')
+      closeReview()
+    } catch (reviewError) {
+      setError(reviewError.message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -65,7 +76,7 @@ export default function ModerationPage({ observations, onReview }) {
         </Box>
       </Paper>
       {selected && (
-        <Dialog open onClose={closeReview} fullWidth maxWidth="sm" aria-labelledby="review-title">
+        <Dialog open onClose={busy ? undefined : closeReview} fullWidth maxWidth="sm" aria-labelledby="review-title">
           <DialogTitle id="review-title" sx={{ overflowWrap: 'anywhere' }}>{selected.title}</DialogTitle>
           <DialogContent>
             <Stack spacing={2}>
@@ -80,13 +91,14 @@ export default function ModerationPage({ observations, onReview }) {
                 slotProps={{ htmlInput: { maxLength: 300 } }}
               />}
             </Stack>
+            {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
           </DialogContent>
           <DialogActions sx={{ flexWrap: 'wrap' }}>
-            <Button color="inherit" onClick={closeReview}>Cerrar</Button>
+            <Button color="inherit" onClick={closeReview} disabled={busy}>Cerrar</Button>
             {selected.status === 'pending' && (
               <>
-                <Button color="error" disabled={!reason.trim()} onClick={() => submitReview('rejected')}>Rechazar</Button>
-                <Button variant="contained" onClick={() => submitReview('approved')}>Aprobar</Button>
+                <Button color="error" disabled={busy || !reason.trim()} onClick={() => submitReview('rejected')}>Rechazar</Button>
+                <Button variant="contained" disabled={busy} onClick={() => submitReview('approved')}>Aprobar</Button>
               </>
             )}
           </DialogActions>

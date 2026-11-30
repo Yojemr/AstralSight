@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link as RouterLink, Navigate, useSearchParams } from 'react-router-dom'
-import { Alert, Box, Button, Container, Link, Paper, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Container, LinearProgress, Link, Paper, Stack, TextField, Typography } from '@mui/material'
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded'
 import { skyImage } from '../../../shared/atlasAssets'
 import { getObject } from '../../explorer/data/catalog'
-import { dashboardFor } from '../demoAccounts'
+import { dashboardFor } from '../dashboard'
 
 const formInfo = {
   login: { title: 'Iniciar sesión', action: 'Ingresar', description: 'Accede a tus aportes y al recorrido celeste.' },
@@ -12,10 +12,9 @@ const formInfo = {
   recover: { title: 'Recuperar contraseña', action: 'Solicitar recuperación', description: 'Escribe el correo asociado a tu cuenta.' },
 }
 
-export default function AuthPage({ mode, user, onSignIn, onRegister }) {
+export default function AuthPage({ mode, user, ready, onSignIn, onRegister }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [requested, setRequested] = useState(false)
   const [params] = useSearchParams()
   const { title, action, description } = formInfo[mode]
   const login = mode === 'login'
@@ -27,16 +26,14 @@ export default function AuthPage({ mode, user, onSignIn, onRegister }) {
   const destination = object ? '/mis-fotos?objeto=' + object.id : null
   const authQuery = destination ? '?' + new URLSearchParams({ destino: destination }) : ''
 
+  if (!ready) return <LinearProgress aria-label="Comprobando sesión" />
   if (user) return <Navigate to={user.role === 'user' && destination ? destination : dashboardFor(user)} replace />
 
   async function handleSubmit(event) {
     event.preventDefault()
     const values = new FormData(event.currentTarget)
     setMessage('')
-    if (recover) {
-      setRequested(true)
-      return
-    }
+    if (recover) return
     setBusy(true)
     try {
       const email = String(values.get('email') ?? '')
@@ -78,13 +75,13 @@ export default function AuthPage({ mode, user, onSignIn, onRegister }) {
           </Box>
           <Stack component="form" spacing={2} onSubmit={handleSubmit}>
             {register && <TextField label="Nombre" name="name" autoComplete="name" required slotProps={{ htmlInput: { minLength: 2, maxLength: 80, pattern: '.*[^ ].*' } }} />}
-            <TextField label="Correo" name="email" type="email" autoComplete="email" required />
+            <TextField label="Correo" name="email" type="email" autoComplete="email" required disabled={recover} />
             {!recover && (
               <TextField
                 label="Contraseña" name="password" type="password"
                 autoComplete={register ? 'new-password' : 'current-password'}
-                required helperText={register ? 'Mínimo 8 caracteres. Usa una contraseña de prueba.' : undefined}
-                slotProps={{ htmlInput: { minLength: register ? 8 : undefined, maxLength: 128 } }}
+                required helperText={register ? 'Mínimo 12 caracteres.' : undefined}
+                slotProps={{ htmlInput: { minLength: register ? 12 : undefined, maxLength: 128 } }}
               />
             )}
             {login && (
@@ -93,8 +90,8 @@ export default function AuthPage({ mode, user, onSignIn, onRegister }) {
               </Link>
             )}
             {message && <Alert severity="error">{message}</Alert>}
-            {requested && <Alert severity="info">Solicitud simulada. Esta versión no envía correos.</Alert>}
-            <Button type="submit" variant="contained" size="large" disabled={busy}>{action}</Button>
+            {recover && <Alert severity="info">La recuperación por correo no está disponible.</Alert>}
+            <Button type="submit" variant="contained" size="large" disabled={busy || recover}>{action}</Button>
           </Stack>
           {!recover && (
             <Typography color="text.secondary" variant="body2">

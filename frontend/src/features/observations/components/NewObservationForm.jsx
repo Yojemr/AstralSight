@@ -4,7 +4,7 @@ import FileUploadOutlined from '@mui/icons-material/FileUploadOutlined'
 import { getObject, objects } from '../../explorer/data/catalog'
 
 const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
-const maxFileSize = 8 * 1024 * 1024
+const maxFileSize = 4 * 1024 * 1024
 
 export default function NewObservationForm({ initialObject, onSubmit }) {
   const [objectId, setObjectId] = useState(getObject(initialObject)?.id ?? '')
@@ -23,7 +23,7 @@ export default function NewObservationForm({ initialObject, onSubmit }) {
 
     setError('')
     if (!allowedTypes.includes(nextFile.type) || nextFile.size > maxFileSize) {
-      setError('Selecciona una imagen JPG, PNG o WebP de hasta 8 MB.')
+      setError('Selecciona una imagen JPG, PNG o WebP de hasta 4 MB.')
       return
     }
     setPhoto({ file: nextFile, preview: URL.createObjectURL(nextFile) })
@@ -53,12 +53,14 @@ export default function NewObservationForm({ initialObject, onSubmit }) {
         setError('El archivo no se pudo abrir como imagen.')
         return
       }
-      onSubmit({
+      await onSubmit({
         objectId, title, date: String(values.get('date')),
         equipment: String(values.get('equipment')).trim(), file: photo.file,
       })
       setPhoto(null)
       form.reset()
+    } catch (submitError) {
+      setError(submitError.message)
     } finally {
       setBusy(false)
     }
@@ -92,7 +94,7 @@ export default function NewObservationForm({ initialObject, onSubmit }) {
             sx={{ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)' }}
           />
         </Button>
-        <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{photo ? photo.file.name : 'JPG, PNG o WebP · máximo 8 MB'}</Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{photo ? photo.file.name : 'JPG, PNG o WebP · máximo 4 MB'}</Typography>
         {error && <Alert severity="error">{error}</Alert>}
         <Button type="submit" variant="contained" disabled={busy}>Enviar a revisión</Button>
       </Stack>

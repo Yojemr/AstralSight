@@ -6,68 +6,64 @@ AstralSight es un atlas astronómico interactivo. La vista **Recorrido** atravie
 
 ## Vista previa
 
-![Recorrido de AstralSight con el Sol, Mercurio y la barra de navegación con un cohete](docs/capturas/mapa.jpg)
+![Recorrido de AstralSight con el Sol, Mercurio y la barra de navegación con un cohete](frontend/docs/capturas/mapa.jpg)
 
 <details>
 <summary>Ver el final del recorrido, las herramientas de observación y otras vistas</summary>
 
 ### Por descubrir
 
-![Final del recorrido con el botón para regresar al Sol](docs/capturas/por-descubrir.jpg)
+![Final del recorrido con el botón para regresar al Sol](frontend/docs/capturas/por-descubrir.jpg)
 
 ### Comparador de tamaños
 
-![Comparación a escala entre la Tierra, la Luna y Marte](docs/capturas/comparador.jpg)
+![Comparación a escala entre la Tierra, la Luna y Marte](frontend/docs/capturas/comparador.jpg)
 
 ### Qué observar esta noche
 
-![Guía nocturna para Bogotá con selectores de país, ciudad y fecha, y resultados de observación](docs/capturas/esta-noche.jpg)
+![Guía nocturna para Bogotá con selectores de país, ciudad y fecha, y resultados de observación](frontend/docs/capturas/esta-noche.jpg)
 
 ### Constelaciones
 
-![Orión y Osa Mayor dibujadas con sus estrellas principales sobre el recorrido](docs/capturas/constelaciones.jpg)
+![Orión y Osa Mayor dibujadas con sus estrellas principales sobre el recorrido](frontend/docs/capturas/constelaciones.jpg)
 
 ### Ficha de Sagitario A*
 
-![Galería de Sagitario A* con imágenes del Event Horizon Telescope](docs/capturas/ficha-sagitario.jpg)
+![Galería de Sagitario A* con imágenes del Event Horizon Telescope](frontend/docs/capturas/ficha-sagitario.jpg)
 
 ### Inicio de sesión
 
-![Formulario de inicio de sesión con campos de correo y contraseña](docs/capturas/acceso.jpg)
+![Formulario de inicio de sesión con campos de correo y contraseña](frontend/docs/capturas/acceso.jpg)
 
 ### Moderación de aportes
 
-![Administrador revisando un aporte de ejemplo antes de aprobarlo o rechazarlo](docs/capturas/moderacion.jpg)
+![Administrador revisando un aporte de ejemplo antes de aprobarlo o rechazarlo](frontend/docs/capturas/moderacion.jpg)
 
 </details>
 
 ## Ejecución local
 
-Se requiere Node.js 24 y npm.
+Se requiere Node.js 24, npm y acceso a una base PostgreSQL de Neon. Ejecuta estos comandos desde la raíz del repositorio:
 
 ```sh
 npm ci
-npm run dev
-```
-
-Abre la dirección local que muestre Vite. Para revisar el código y compilar la versión de producción:
-
-```sh
-npm run lint
+npm --prefix backend ci
+npm --prefix frontend ci --install-links
+npm run db:migrate
 npm run build
-npm run preview
 ```
 
-GitHub Actions ejecuta la instalación reproducible, el análisis de código y la compilación en cada subida a `main` y en las solicitudes de cambio dirigidas a esa rama.
+La API lee `DATABASE_URL` del entorno o de `.env.local` en la raíz, generado por `neon deploy` tras vincular la rama. El archivo queda fuera de Git. La migración crea el esquema `astralsight` y registra los identificadores del catálogo.
 
-## Cuentas predeterminadas
+Abre dos terminales en la raíz del repositorio. En una ejecuta `npm run dev:backend` y en la otra `npm run dev:frontend`. La web se abre en [127.0.0.1:4199](http://127.0.0.1:4199/) y envía las solicitudes de `/api` al backend local en el puerto 4200.
 
-| Rol | Correo | Contraseña | Panel |
-| --- | --- | --- | --- |
-| Usuario | `observador@atlas.test` | `atlas2026` | Mis fotos |
-| Administrador | `admin@atlas.test` | `atlas2026` | Moderación |
+## Despliegue
 
-Son cuentas de prueba de la aplicación frontend. El registro, la sesión y los aportes se guardan en memoria durante la sesión del navegador y se reinician al recargar. La recuperación de contraseña simula la solicitud.
+Vercel compila el proyecto desde `frontend/` y publica Vite y la API de Express bajo el mismo dominio. Las variables de producción `DATABASE_URL` y `APP_ORIGIN` se establecen en Vercel para la función. La conexión de ejecución usa el rol PostgreSQL de la aplicación. Las fotografías admiten hasta 4 MB.
+
+## Cuentas y permisos
+
+El registro crea una cuenta de observador. Para convertir una cuenta existente en administradora, ejecuta `npm run admin:promote -- correo@ejemplo.com` desde la raíz. El backend valida los roles en cada operación y guarda las sesiones, las fotografías y sus revisiones en Neon. Las fotos pendientes o rechazadas se reservan para su autor y los administradores. Las aprobadas aparecen en la ficha pública.
 
 ## Funcionalidades
 
@@ -76,7 +72,7 @@ Son cuentas de prueba de la aplicación frontend. El registro, la sesión y los 
 - **Qué observar esta noche**. Disponible desde la barra de navegación. Permite elegir país, ciudad y fecha. La guía cubre 32 ciudades de Colombia y muestra ventanas de observación, mejor hora, dirección, altura y equipo recomendado para la Luna, los planetas observables desde la Tierra, la nebulosa de Orión y la galaxia de Andrómeda.
 - **Mis fotos**. Permite seleccionar una imagen, revisar la vista previa, aportar datos de la observación y consultar su estado.
 - **Moderación**. Permite revisar, aprobar o rechazar aportes. Las fotografías aprobadas aparecen en la galería pública del objeto.
-- **Acceso**. Incluye inicio de sesión, registro y recuperación de contraseña dentro de la misma aplicación de una sola página.
+- **Acceso**. Incluye inicio de sesión, registro y paneles por rol. La recuperación por correo requiere un servicio de envío.
 
 ## Tecnología
 
@@ -115,7 +111,7 @@ Haumea, Makemake y Eris se representan en el recorrido con vistas renderizadas d
 
 El gráfico de la barra muestra la irradiancia solar relativa a la Tierra en escala logarítmica, desde la superficie del Sol hasta la órbita media de Eris. La irradiancia disminuye con el cuadrado de la distancia al Sol. [Referencia de la NASA](https://ntrs.nasa.gov/citations/20230001953).
 
-Las figuras estelares del recorrido usan las líneas y magnitudes de [d3-celestial](https://github.com/ofrohn/d3-celestial) de Olaf Frohn, proyectadas en el plano del cielo. [Licencia BSD de las figuras](public/atlas/markers/constellations-LICENSE.txt).
+Las figuras estelares del recorrido usan las líneas y magnitudes de [d3-celestial](https://github.com/ofrohn/d3-celestial) de Olaf Frohn, proyectadas en el plano del cielo. [Licencia BSD de las figuras](frontend/public/atlas/markers/constellations-LICENSE.txt).
 
 El [panorama de la Vía Láctea](https://www.eso.org/public/images/eso0932a/) es de ESO/S. Brunier y se presenta como un recorte monocromático con contraste ajustado bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 

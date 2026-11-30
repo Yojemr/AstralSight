@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci --install-links",
+  "rewrites": [
+    { "source": "/api/:route(.*)", "destination": "/api/atlas?route=:route" }
+  ]
+}

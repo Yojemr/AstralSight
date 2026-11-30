@@ -2,7 +2,11 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const proxy = { '/api': 'http://127.0.0.1:4200' }
+
 export default defineConfig({
+  server: { host: '127.0.0.1', port: 4199, strictPort: true, proxy },
+  preview: { host: '127.0.0.1', port: 4201, strictPort: true, proxy },
   cacheDir: 'node_modules/.cache/astralsight-vite',
   optimizeDeps: {
     include: [
@@ -38,6 +42,7 @@ export default defineConfig({
         skipWaiting: true,
         globPatterns: ['**/*.{html,js,png,jpg,webp}'],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
       },
     }),
