@@ -1,10 +1,23 @@
 # AstralSight
 
+## Descripción
+
 AstralSight es un atlas astronómico interactivo. La vista **Recorrido** atraviesa el sistema solar desde el Sol hasta Eris y continúa hacia las constelaciones y el cielo profundo. El catálogo reúne **26 objetos** con fichas, imágenes y créditos. El último tramo pasa por Andrómeda, Centaurus A, la galaxia del Sombrero y M87, antes de llegar a «Por descubrir».
 
 **[Abrir AstralSight en Vercel](https://astralsight.vercel.app/)**
 
-## Vista previa
+## Características principales
+
+- **Recorrido**. La rueda, el arrastre, las flechas y la barra inferior recorren el mismo panorama. Un cohete indica el avance en la barra y el menú agrupa los objetos por tramo. Cada ficha incluye una descripción, una curiosidad con su fuente y una galería con visor a pantalla completa y zoom de hasta 400 %.
+- **Comparador de tamaños**. Desde una ficha del sistema solar, permite seleccionar hasta tres objetos y visualizar sus diámetros aproximados en una escala común.
+- **Qué observar esta noche**. Disponible desde la barra de navegación. Permite elegir país, ciudad y fecha. La guía cubre 32 ciudades de Colombia y muestra ventanas de observación, mejor hora, dirección, altura y equipo recomendado para la Luna, los planetas observables desde la Tierra, la nebulosa de Orión y la galaxia de Andrómeda.
+- **Mis fotos**. Permite seleccionar una imagen, revisar la vista previa, aportar datos de la observación y consultar su estado.
+- **Moderación**. Permite revisar, aprobar o rechazar aportes. Las fotografías aprobadas aparecen en la galería pública del objeto.
+- **Acceso**. Incluye inicio de sesión, registro y paneles por rol. La recuperación por correo requiere un servicio de envío.
+
+## Interfaz gráfica
+
+La interfaz usa Material UI y un tema oscuro que destaca las imágenes astronómicas. La barra superior conecta el Recorrido, la guía nocturna y el acceso a la cuenta. El panorama se puede recorrer con el ratón, el teclado o la barra inferior. Las fichas muestran la galería en un cuadro de diálogo y permiten ampliar cada fotografía.
 
 ![Recorrido de AstralSight con el Sol, Mercurio y la barra de navegación con un cohete](frontend/docs/capturas/mapa.jpg)
 
@@ -41,6 +54,32 @@ AstralSight es un atlas astronómico interactivo. La vista **Recorrido** atravie
 
 </details>
 
+## Arquitectura del proyecto
+
+AstralSight separa la interfaz web, la API y la base de datos. El navegador ejecuta la exploración del atlas y los cálculos de la guía nocturna. El registro, las sesiones, los aportes y la moderación se gestionan mediante solicitudes a `/api` en el mismo dominio.
+
+```mermaid
+flowchart LR
+    Web["Navegador · React y Material UI"] -->|Solicitudes a /api| Function["Vercel Functions · atlas.js"]
+    Function --> API["Express · cuentas, sesiones y aportes"]
+    API --> DB[("PostgreSQL en Neon")]
+```
+
+| Capa | Ubicación | Responsabilidad |
+| --- | --- | --- |
+| Interfaz | `frontend/src/` | Vistas y componentes de React organizados por función en `features/`, con el tema y utilidades comunes en `shared/`. |
+| Entrada de producción | `frontend/api/atlas.js` y `frontend/vercel.json` | Dirigen las solicitudes del sitio a la API de Express en Vercel. |
+| API | `backend/src/` | Valida sesiones y roles, registra fotografías y aplica las decisiones de moderación. |
+| Base de datos | `backend/db/` | Define el esquema `astralsight` en Neon, con tablas para usuarios, sesiones, objetos celestes y observaciones. |
+| Integración continua | `.github/workflows/ci.yml` | Revisa el código del frontend, valida la sintaxis del backend y verifica la compilación. |
+
+### Tecnologías
+
+- **React y React Router** mantienen el recorrido, los formularios y ambos paneles dentro de una aplicación de una sola página.
+- **Material UI** define toda la interfaz con sus componentes, el tema, `sx` y `CssBaseline`. El proyecto prescinde de archivos CSS propios.
+- **Vite y Workbox** generan una aplicación web instalable. El recorrido y sus imágenes quedan disponibles sin conexión después de la primera visita y de que se complete la descarga de recursos.
+- **WebP y carga diferida** reducen el peso inicial del panorama, las imágenes del recorrido y las vistas que se abren al interactuar.
+
 ## Ejecución local
 
 Se requiere Node.js 24, npm y acceso a una base PostgreSQL de Neon. Ejecuta estos comandos desde la raíz del repositorio:
@@ -65,40 +104,6 @@ Vercel compila el proyecto desde `frontend/` y publica Vite y la API de Express 
 
 El registro crea una cuenta de observador. Para convertir una cuenta existente en administradora, ejecuta `npm run admin:promote -- correo@ejemplo.com` desde la raíz. El backend valida los roles en cada operación y guarda las sesiones, las fotografías y sus revisiones en Neon. Las fotos pendientes o rechazadas se reservan para su autor y los administradores. Las aprobadas aparecen en la ficha pública.
 
-## Funcionalidades
-
-- **Recorrido**. La rueda, el arrastre, las flechas y la barra inferior recorren el mismo panorama. Un cohete indica el avance en la barra y el menú agrupa los objetos por tramo. Cada ficha incluye una descripción, una curiosidad con su fuente y una galería con visor a pantalla completa y zoom de hasta 400 %.
-- **Comparador de tamaños**. Desde una ficha del sistema solar, permite seleccionar hasta tres objetos y visualizar sus diámetros aproximados en una escala común.
-- **Qué observar esta noche**. Disponible desde la barra de navegación. Permite elegir país, ciudad y fecha. La guía cubre 32 ciudades de Colombia y muestra ventanas de observación, mejor hora, dirección, altura y equipo recomendado para la Luna, los planetas observables desde la Tierra, la nebulosa de Orión y la galaxia de Andrómeda.
-- **Mis fotos**. Permite seleccionar una imagen, revisar la vista previa, aportar datos de la observación y consultar su estado.
-- **Moderación**. Permite revisar, aprobar o rechazar aportes. Las fotografías aprobadas aparecen en la galería pública del objeto.
-- **Acceso**. Incluye inicio de sesión, registro y paneles por rol. La recuperación por correo requiere un servicio de envío.
-
-## Tecnología
-
-- **React y React Router** mantienen el recorrido, los formularios y ambos paneles dentro de una aplicación de una sola página.
-- **Material UI** define toda la interfaz con sus componentes, el tema, `sx` y `CssBaseline`. El proyecto prescinde de archivos CSS propios.
-- **Vite y Workbox** generan una aplicación web instalable. El recorrido y sus imágenes quedan disponibles sin conexión después de la primera visita y de que se complete la descarga de recursos.
-- **WebP y carga diferida** reducen el peso inicial del panorama, las imágenes del recorrido y las vistas que se abren al interactuar.
-
-## Organización
-
-```text
-src/
-  features/
-    auth/
-    explorer/
-    moderation/
-    observations/
-    tonight/
-  shared/
-public/
-  atlas/
-  pwa/
-```
-
-Cada funcionalidad agrupa sus páginas, componentes, lógica y datos según corresponda. El tema y los componentes compartidos de Material UI definen todos los estilos de la interfaz.
-
 ## Datos y fotografías
 
 El comparador usa diámetros de NASA Science para [planetas y planetas enanos](https://science.nasa.gov/solar-system/planet-sizes-and-locations-in-our-solar-system/) y la [Luna](https://science.nasa.gov/resource/illustration-comparing-apparent-sizes-of-moons/), y el diámetro derivado del radio medio del [Sol](https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html).
@@ -115,6 +120,11 @@ Las figuras estelares del recorrido usan las líneas y magnitudes de [d3-celesti
 
 El [panorama de la Vía Láctea](https://www.eso.org/public/images/eso0932a/) es de ESO/S. Brunier y se presenta como un recorte monocromático con contraste ajustado bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-## Autoría
+## Datos importantes del autor
 
-Desarrollado por [Juan Esteban Maya · @Yojemr](https://github.com/Yojemr).
+| Dato | Información |
+| --- | --- |
+| Nombre | Juan Esteban Maya |
+| Perfil | [@Yojemr en GitHub](https://github.com/Yojemr) |
+| Rol en el proyecto | Autor y desarrollador de AstralSight. |
+| Áreas de trabajo | Diseño de la interfaz, desarrollo del atlas y la API, integración con PostgreSQL y despliegue. |
