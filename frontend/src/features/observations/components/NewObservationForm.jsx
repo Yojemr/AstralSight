@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Autocomplete, Box, Button, Paper, Stack, TextField, Typography } from '@mui/material'
 import FileUploadOutlined from '@mui/icons-material/FileUploadOutlined'
+import { matchesObject } from '../../explorer/data/catalogSearch'
 import { getObject, objects } from '../../explorer/data/catalog'
 
 const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
@@ -32,6 +33,10 @@ export default function NewObservationForm({ initialObject, onSubmit }) {
   async function submitPhoto(event) {
     event.preventDefault()
     const form = event.currentTarget
+    if (!objectId) {
+      setError('Selecciona un objeto del catálogo.')
+      return
+    }
     if (!photo) {
       setError('Selecciona una fotografía para continuar.')
       return
@@ -70,9 +75,11 @@ export default function NewObservationForm({ initialObject, onSubmit }) {
     <Paper variant="outlined" sx={{ p: { xs: 2.5, sm: 3 }, alignSelf: 'start' }}>
       <Stack component="form" onSubmit={submitPhoto} spacing={2}>
         <Typography component="h2" variant="h6">Aportar una foto</Typography>
-        <TextField label="Objeto celeste" select required value={objectId} onChange={(event) => setObjectId(event.target.value)}>
-          {objects.map((object) => <MenuItem key={object.id} value={object.id}>{object.name}</MenuItem>)}
-        </TextField>
+        <Autocomplete options={objects} value={getObject(objectId) ?? null}
+          onChange={(_, item) => setObjectId(item?.id ?? '')} noOptionsText="Sin coincidencias"
+          filterOptions={(items, { inputValue }) => items.filter(item => matchesObject(item, inputValue))}
+          getOptionKey={item => item.id} getOptionLabel={item => [item.name, item.type].join(' · ')}
+          renderInput={params => <TextField {...params} label="Objeto celeste" required />} />
         <TextField label="Título" name="title" required slotProps={{ htmlInput: { maxLength: 100 } }} />
         <TextField label="Fecha de observación" name="date" type="date" required slotProps={{ inputLabel: { shrink: true } }} />
         <TextField label="Equipo utilizado" name="equipment" slotProps={{ htmlInput: { maxLength: 120 } }} />

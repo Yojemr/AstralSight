@@ -1,4 +1,5 @@
 import express from 'express'
+import { station } from './station.js'
 import { auth } from './auth.js'
 import { ApiError, sql } from './db.js'
 import { observations } from './observations.js'
@@ -26,6 +27,7 @@ app.get('/api/health', async (request, response) => {
   response.json({ database: 'ok' })
 })
 
+app.get('/api/station', station)
 app.use('/api/auth', auth)
 app.use('/api/observations', observations)
 app.use('/api', (request, response) => response.status(404).json({ error: 'Ruta no encontrada.' }))

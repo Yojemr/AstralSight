@@ -4,6 +4,7 @@ import useMediaQuery from '@mui/material/useMediaQuery'
 export default function usePanorama() {
   const track = useRef(null)
   const viewport = useRef(null)
+  const motion = useRef(null)
   const gesture = useRef(null)
   const suppressClick = useRef(false)
   const [dragging, setDragging] = useState(false)
@@ -34,19 +35,69 @@ export default function usePanorama() {
       window.scrollTo({ top: fromTop + left, behavior: 'auto' })
     }
 
-    const resize = new ResizeObserver(syncFromPage)
+    let frame, target, current, previous
+    function stop() {
+      cancelAnimationFrame(frame)
+      frame = null
+    }
+    function advance(now) {
+      const dt = Math.max(1, Math.min(60, now - previous))
+      previous = now
+      current += (target - current) * (1 - Math.exp(-dt / 108))
+      const done = Math.abs(target - current) < 0.5
+      const top = window.scrollY + lane.getBoundingClientRect().top
+      window.scrollTo({ top: top + (done ? target : current), behavior: 'instant' })
+      frame = done ? null : requestAnimationFrame(advance)
+    }
+    function glide(delta) {
+      if (!frame) {
+        current = target = element.scrollLeft
+        previous = performance.now()
+        frame = requestAnimationFrame(advance)
+      }
+      target = Math.max(0, Math.min(element.scrollWidth - element.clientWidth, target + delta))
+    }
+    function wheel(event) {
+      if (reducedMotion || event.ctrlKey || !event.cancelable || gesture.current ||
+          Math.abs(event.deltaX) > Math.abs(event.deltaY) || !event.deltaY) {
+        stop()
+        return
+      }
+      event.preventDefault()
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? element.clientWidth : 1
+      glide(event.deltaY * unit)
+    }
+    motion.current = { stop, glide }
+    lane.addEventListener('wheel', wheel, { passive: false })
+    window.addEventListener('keydown', stop)
+    let previousWidth = element.scrollWidth - element.clientWidth
+    const resize = new ResizeObserver(() => {
+      const width = element.scrollWidth - element.clientWidth
+      if (previousWidth && width !== previousWidth) {
+        stop()
+        const top = window.scrollY + lane.getBoundingClientRect().top
+        window.scrollTo(0, top + width * mirroredLeft / previousWidth)
+      }
+      previousWidth = width
+      syncFromPage()
+    })
+    syncFromPage()
 
     resize.observe(element)
     window.addEventListener('scroll', syncFromPage, { passive: true })
     element.addEventListener('scroll', syncFromHorizontalScroll, { passive: true })
     return () => {
+      stop()
+      lane.removeEventListener('wheel', wheel)
+      window.removeEventListener('keydown', stop)
       resize.disconnect()
       window.removeEventListener('scroll', syncFromPage)
       element.removeEventListener('scroll', syncFromHorizontalScroll)
     }
-  }, [])
+  }, [reducedMotion])
 
   function setPosition(left, scrollBehavior) {
+    motion.current?.stop()
     const element = viewport.current
     const max = element.scrollWidth - element.clientWidth
     const fromTop = window.scrollY + track.current.getBoundingClientRect().top
@@ -67,13 +118,14 @@ export default function usePanorama() {
   }
 
   function start(event) {
+    motion.current?.stop()
     suppressClick.current = false
     if (!event.isPrimary || event.pointerType !== 'mouse' || event.button !== 0) return
     gesture.current = {
       id: event.pointerId,
       x: event.clientX,
       startLeft: viewport.current.scrollLeft,
-      moved: false,
+      moved: false, last: event.timeStamp, lastX: event.clientX, velocity: 0,
     }
   }
 
@@ -88,11 +140,19 @@ export default function usePanorama() {
       suppressClick.current = true
       setDragging(true)
     }
+    const elapsed = Math.max(1, event.timeStamp - pointer.last)
+    pointer.velocity = pointer.velocity * 0.45 + 0.55 * (pointer.lastX - event.clientX) / elapsed
+    pointer.last = event.timeStamp
+    pointer.lastX = event.clientX
     setPosition(pointer.startLeft - offset, 'auto')
   }
 
   function finish(event) {
     if (gesture.current?.id !== event.pointerId) return
+    const { moved, last, velocity } = gesture.current
+    if (!reducedMotion && moved && event.type === 'pointerup' && event.timeStamp - last < 80) {
+      motion.current?.glide(Math.max(-360, Math.min(360, velocity * 115)))
+    }
     gesture.current = null
     setDragging(false)
   }
