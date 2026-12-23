@@ -1,3 +1,5 @@
+import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded'
+import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { Box, ButtonBase, Dialog, IconButton, Stack, Typography } from '@mui/material'
 import CloseRounded from '@mui/icons-material/CloseRounded'
@@ -9,7 +11,7 @@ const zoomLevels = [1, 1.5, 2, 3, 4]
 const lastLevel = zoomLevels.length - 1
 const zoomControlSx = { '&[aria-disabled=true]': { color: 'action.disabled' } }
 
-export default function ImageViewer({ photo, reducedMotion, onClose }) {
+export default function ImageViewer({ photo, reducedMotion, onClose, onStep }) {
   const titleId = useId()
   const [level, setLevel] = useState(0)
   const [aspectRatio, setAspectRatio] = useState(null)
@@ -102,17 +104,22 @@ export default function ImageViewer({ photo, reducedMotion, onClose }) {
   return (
     <Dialog
       open
+      onKeyDown={e => {
+        if (!onStep || level || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return
+        e.preventDefault()
+        onStep(e.key === 'ArrowLeft' ? -1 : 1)
+      }}
       fullScreen
       onClose={onClose}
       aria-labelledby={titleId}
       transitionDuration={reducedMotion ? 0 : undefined}
       slotProps={{ paper: { sx: { bgcolor: '#050505', backgroundImage: 'none', overflow: 'hidden' } } }}
     >
-      <Stack direction="row" alignItems="center" gap={1} sx={{ px: { xs: 1, sm: 2 }, py: 1, borderBottom: '1px solid #ffffff29' }}>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 1, px: { xs: 1, sm: 2 }, py: 1, borderBottom: '1px solid #ffffff29' }}>
         <Typography id={titleId} component="h2" variant="subtitle1" sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere', lineHeight: 1.25 }}>
           {photo.title}
         </Typography>
-        <Stack direction="row" alignItems="center" sx={{ flexShrink: 0 }}>
+        <Stack direction="row" sx={{ alignItems: 'center', flexShrink: 0 }}>
           <IconButton aria-label="Alejar imagen" onClick={() => changeZoom(level - 1)} aria-disabled={level === 0} sx={zoomControlSx}>
             <ZoomOutRounded fontSize="small" />
           </IconButton>
@@ -172,6 +179,12 @@ export default function ImageViewer({ photo, reducedMotion, onClose }) {
           </ButtonBase>
         </Box>
       </Box>
+      {onStep && level === 0 && [-1, 1].map(step => (
+        <IconButton key={step} aria-label={step < 0 ? 'Foto anterior' : 'Foto siguiente'} onClick={() => onStep(step)}
+          sx={{ position: 'absolute', top: '50%', [step < 0 ? 'left' : 'right']: 10, bgcolor: '#111b' }}>
+          {step < 0 ? <ChevronLeftRounded /> : <ChevronRightRounded />}
+        </IconButton>
+      ))}
     </Dialog>
   )
 }

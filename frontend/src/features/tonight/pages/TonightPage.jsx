@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import {
   Alert, Autocomplete, Box, Button, Container, Link, MenuItem, Paper, Stack, TextField, Typography,
@@ -41,7 +42,7 @@ function NightTarget({ target, date, timeZone, onSelect }) {
   return (
     <Paper component="article" variant="outlined" sx={{ p: { xs: 1.75, sm: 2.25 }, bgcolor: '#0d0d0d', backgroundImage: 'none' }}>
       <Stack spacing={1.6}>
-        <Stack direction="row" spacing={1.25} alignItems="center">
+        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
           <Box component="img" alt="" loading="lazy" src={object.photos[0].image} sx={{
             width: { xs: 48, sm: 56 }, aspectRatio: '1', objectFit: 'cover',
             flexShrink: 0, borderRadius: 1, bgcolor: '#050505',
@@ -73,6 +74,8 @@ function NightTarget({ target, date, timeZone, onSelect }) {
 }
 
 export default function TonightPage({ observations, user }) {
+  const [params] = useSearchParams()
+  const requested = getObject(params.get('objeto'))
   const [location, setLocation] = useState(() => defaultLocation(countries[0]))
   const [date, setDate] = useState(() => localDate(location.city.timeZone ?? location.country.timeZone))
   const [plan, setPlan] = useState(() => planFor(location, date))
@@ -139,9 +142,14 @@ export default function TonightPage({ observations, user }) {
               {plan.targets.length === 1 ? '1 objeto' : `${plan.targets.length} objetos`} · Hora local de {plan.country.name}
             </Typography>
           </Box>
+          {requested && <Typography sx={{ color: '#f3d2a2' }}>
+            {plan.targets.some(t => t.id === requested.id)
+              ? requested.name + ' · Horario destacado'
+              : requested.name + ' no figura entre los objetos observables para esta fecha y ubicación.'}
+          </Typography>}
           {plan.targets.length > 0 ? (
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5 }}>
-              {plan.targets.map((target) => <NightTarget key={target.id} target={target} date={plan.date} timeZone={plan.timeZone} onSelect={openObject} />)}
+              {plan.targets.toSorted((a, b) => Number(b.id === requested?.id) - Number(a.id === requested?.id)).map((target) => <NightTarget key={target.id} target={target} date={plan.date} timeZone={plan.timeZone} onSelect={openObject} />)}
             </Box>
           ) : (
             <Alert severity="info" variant="outlined">El catálogo no tiene objetos que cumplan las condiciones de esta noche. Consulta otra fecha.</Alert>

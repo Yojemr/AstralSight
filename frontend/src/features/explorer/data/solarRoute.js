@@ -1,4 +1,5 @@
-import { objectGroups } from './catalog'
+import { zodiac } from './zodiac'
+import { tourGroups as objectGroups } from './catalog'
 
 const planetarySource = 'https://ssd.jpl.nasa.gov/planets/approx_pos.html'
 const dwarfPlanetSource = 'https://science.nasa.gov/solar-system/planets/planet-sizes-and-locations-in-our-solar-system/'
@@ -36,7 +37,7 @@ export function solarIrradianceProfile() {
 
 export function objectFraction(object) {
   const id = object.id === 'luna' ? 'tierra' : object.id
-  return stopIndexById.get(id) / routeIntervals
+  return stopIndexById.has(id) ? stopIndexById.get(id) / routeIntervals : null
 }
 
 export function objectDistance(object) {
@@ -66,6 +67,11 @@ export function routeScale(progress) {
 
   const { object } = nearest
   if (nearest.group === 'constellations') {
+    const index = zodiac.indexOf(object.id)
+    if (index >= 0) return { title: 'Zodíaco · ' + (index + 1) + ' / 12', value: object.name,
+      note: 'Constelación de la eclíptica', source: constellationSource }
+    if (object.id === 'con-oph') return { title: 'Eclíptica', value: object.name,
+      note: 'También cruza la eclíptica, fuera de los doce signos tradicionales', source: constellationSource }
     return { title: 'Constelaciones', value: object.name, note: 'Región del cielo · estrellas a distintas distancias', source: constellationSource }
   }
   return { title: 'Cielo profundo', value: object.name, note: objectDistance(object), source: object.distanceSource }

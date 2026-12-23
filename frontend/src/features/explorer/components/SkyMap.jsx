@@ -1,11 +1,15 @@
+import SkyEvents from '../../../shared/components/SkyEvents'
+import NightBackdrop from '../../orbital/components/NightBackdrop'
+import { EnterContemplation } from './Contemplation'
 import { useState } from 'react'
-import { Box, Button, IconButton, Link, ListSubheader, Menu, MenuItem, Stack, Typography } from '@mui/material'
+import { Box, Button, IconButton, Link, Dialog, DialogContent, DialogTitle, Stack, Typography } from '@mui/material'
 import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded'
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
 import OpenWithRounded from '@mui/icons-material/OpenWithRounded'
 import TravelExploreRounded from '@mui/icons-material/TravelExploreRounded'
 import { skyImage } from '../../../shared/atlasAssets'
-import { markerImageFor, objectGroups, objects } from '../data/catalog'
+import CatalogBrowser from './CatalogBrowser'
+import { objectGroups, tourObjects as objects } from '../data/catalog'
 import { objectFraction, routeIntervals, routeScale } from '../data/solarRoute'
 import usePanorama from '../hooks/usePanorama'
 import CelestialMarker from './CelestialMarker'
@@ -18,7 +22,7 @@ const navControl = {
   '&.Mui-disabled': { color: '#ffffff42', borderColor: '#ffffff1c' },
 }
 
-export default function SkyMap({ onSelect }) {
+export default function SkyMap({ onSelect, contemplating, onContemplate, dialogOpen }) {
   const { track, viewport, progress, dragging, step, goTo, viewportHandlers } = usePanorama()
   const [menuAnchor, setMenuAnchor] = useState(null)
   const scale = routeScale(progress)
@@ -61,6 +65,16 @@ export default function SkyMap({ onSelect }) {
           }}
         />
 
+        <Box sx={{ position: 'absolute', pointerEvents: 'none', inset: 0, width: '175%',
+          translate: 'calc(-40% * var(--atlas-sky-progress, 0)) 0' }}>
+          <NightBackdrop wide />
+        </Box>
+        <Box aria-hidden="true" sx={{ position: 'absolute', inset: 0, pointerEvents: 'none',
+          '@media (prefers-reduced-motion: no-preference)': { transition: 'opacity 800ms' },
+          background: 'radial-gradient(ellipse at 17% 53%, #ec8a2426, transparent 50%)',
+          opacity: Math.max(0, 1 - progress / 11),
+        }} />
+        <SkyEvents active={contemplating && !dialogOpen} />
         <Box
           ref={viewport}
           tabIndex={0}
@@ -85,50 +99,60 @@ export default function SkyMap({ onSelect }) {
             <Box
               sx={{
                 position: 'absolute', insetBlock: 0,
-                insetInlineStart: { xs: '27cqw', sm: '22cqw' },
-                insetInlineEnd: { xs: '73cqw', sm: '78cqw' },
+                '@media (prefers-reduced-motion: no-preference)': { transition: 'filter 450ms, scale 550ms', scale: dialogOpen ? '1.012' : '1', transformOrigin: 'calc(var(--atlas-sky-progress, 0) * 100%) 50%', filter: dialogOpen ? 'brightness(.45)' : 'none' },
+                insetInlineStart: { xs: '50cqw', sm: '24cqw' },
+                insetInlineEnd: { xs: '50cqw', sm: '76cqw' },
               }}
             >
               {objects.map((object) => (
-                <CelestialMarker key={object.id} object={object} fraction={objectFraction(object)} onSelect={onSelect} />
+                <CelestialMarker key={object.id} object={object} paused={dialogOpen} fraction={objectFraction(object)} onSelect={onSelect} />
               ))}
               <DiscoveryMarker onRestart={() => goTo(0)} />
             </Box>
           </Box>
         </Box>
         <Box
+          data-chrome=""
           sx={{
-            position: 'absolute', zIndex: 2, top: { xs: 114, sm: 132, md: '18%' },
+            position: 'absolute', zIndex: 2, top: { xs: 86, sm: 104, md: 'max(95px, 16%)' },
             left: { xs: 20, sm: 64, lg: 88 },
-            maxWidth: { xs: '80%', md: 590 }, pointerEvents: 'none',
+            opacity: Math.max(0, 1 - progress / 2), pointerEvents: 'none',
+            '@media (max-height: 660px) and (max-width: 599px), (max-height: 500px)': { display: 'none' },
           }}
         >
-          <Typography
-            id="map-title"
-            variant="h1"
-            sx={{ fontSize: { xs: 'clamp(2.7rem, 8.8vw, 4.5rem)', md: 'clamp(4.1rem, 6vw, 6.6rem)' }, textShadow: '0 3px 35px #000e', textWrap: 'balance' }}
-          >
-            Explora el cielo.
+          <Typography variant="overline" sx={{ color: '#e9c991', fontSize: 10, fontWeight: 500, letterSpacing: '.28em',
+            display: 'flex', gap: 1.5, alignItems: 'center',
+            '&::before': { content: '""', width: 34, height: '1px', bgcolor: 'currentColor' } }}>
+            Sistema solar
+          </Typography>
+          <Typography id="map-title" variant="h1" sx={{ fontFamily: 'Georgia, serif', fontWeight: 400,
+            fontSize: 'clamp(2.1rem, 4.5vw, 4.8rem)', letterSpacing: '-.04em', textShadow: '0 3px 35px #000e' }}>
+            Explora el <Box component="em" sx={{ color: '#f3debd' }}>cielo</Box>
           </Typography>
         </Box>
         <Stack
+          data-chrome=""
           spacing={0.25}
           sx={{
-            position: 'absolute', zIndex: 2, top: { xs: 172, sm: 207, md: '18%' },
-            left: { xs: 20, sm: 64, md: 'auto' }, right: { md: 64, lg: 88 },
-            textAlign: { md: 'right' }, alignItems: { md: 'flex-end' },
-            maxWidth: { xs: 'calc(100% - 40px)', sm: 'calc(100% - 128px)', md: '40%' },
+            position: 'absolute', zIndex: 2, top: { xs: progress > 2 ? 85 : 162, sm: 'max(100px, 16%)' },
+            left: { xs: 20, sm: 'auto' }, right: { sm: 48, md: 64, lg: 88 },
+            textAlign: { sm: 'right' }, alignItems: { sm: 'flex-end' },
+            maxWidth: { xs: 'calc(100% - 40px)', sm: '44%', md: '40%' },
+            '@media (max-height: 660px) and (max-width: 599px)': {
+              top: 78, '& > a, & > .MuiTypography-caption': { fontSize: 10.5, lineHeight: 1.35 },
+            },
+            '@media (max-height: 500px)': { top: 72, '& > a, & > .MuiTypography-caption': { display: 'none' } },
             textShadow: '0 2px 12px #000',
           }}
         >
-          <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1.4 }}>
+          <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1.4, color: '#e9c991', fontSize: 10, fontWeight: 500 }}>
             {scale.title}
           </Typography>
           {scale.value && (
             <Typography
               data-atlas-distance
               component="span"
-              sx={{ fontSize: { xs: '1.42rem', sm: 'clamp(1.5rem, 2.6vw, 2.65rem)' }, fontWeight: 700, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}
+              sx={{ fontSize: { xs: '1.42rem', sm: 'clamp(1.5rem, 2.6vw, 2.65rem)' }, fontFamily: 'Consolas, monospace', fontWeight: 400, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}
             >
               {scale.value}
             </Typography>
@@ -142,29 +166,33 @@ export default function SkyMap({ onSelect }) {
           )}
         </Stack>
         <Stack
+          data-chrome=""
           spacing={0.5}
           sx={{
             position: 'absolute', zIndex: 2,
-            bottom: { xs: 12, md: 20 }, left: { xs: 20, sm: 64, lg: 88 }, right: { xs: 20, sm: 64, lg: 88 },
+            bottom: { xs: 8, md: 20 }, left: { xs: 20, sm: 64, lg: 88 }, right: { xs: 20, sm: 64, lg: 88 },
             pointerEvents: 'none',
           }}
         >
           <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-            <Typography id="solar-radiation-label" variant="caption" color="text.secondary">
+            <Typography id="solar-radiation-label" variant="caption" color="text.secondary" sx={{ lineHeight: 1.3, '@media (max-width: 480px)': { fontSize: 10.5 } }}>
               Irradiancia solar · escala logarítmica
             </Typography>
-            <Button
-              id="object-picker"
-              aria-haspopup="menu"
-              aria-controls={menuAnchor ? 'object-menu' : undefined}
-              aria-expanded={menuAnchor ? 'true' : undefined}
-              onClick={(event) => setMenuAnchor(event.currentTarget)}
-              startIcon={<TravelExploreRounded fontSize="small" />}
-              size="small"
-              sx={{ ...navControl, pointerEvents: 'auto', borderRadius: '20px', px: 1.3 }}
-            >
-              Objetos
-            </Button>
+            <Stack direction="row" sx={{ gap: 0.5 }}>
+              <EnterContemplation onClick={onContemplate} />
+              <Button
+                id="object-picker"
+                aria-haspopup="dialog"
+                aria-controls={menuAnchor ? 'object-menu' : undefined}
+                aria-expanded={menuAnchor ? 'true' : undefined}
+                onClick={(event) => setMenuAnchor(event.currentTarget)}
+                startIcon={<TravelExploreRounded fontSize="small" />}
+                size="small"
+                sx={{ ...navControl, pointerEvents: 'auto', borderRadius: '20px', px: 1.3 }}
+              >
+                Objetos
+              </Button>
+            </Stack>
           </Stack>
           <Stack direction="row" spacing={{ xs: 1.4, sm: 2 }} sx={{ alignItems: 'center' }}>
             <IconButton
@@ -186,7 +214,7 @@ export default function SkyMap({ onSelect }) {
             </IconButton>
           </Stack>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 0.35, md: 3 }} sx={{ justifyContent: 'space-between' }}>
-            <Stack direction="row" spacing={0.7} sx={{ alignItems: 'center', color: 'text.secondary' }}>
+            <Stack direction="row" spacing={0.7} sx={{ alignItems: 'center', color: 'text.secondary', '@media (max-height: 680px)': { display: 'none' } }}>
               <OpenWithRounded sx={{ fontSize: 15 }} />
               <Typography id="panorama-instructions" variant="caption">
                 Usa la rueda, arrastra o mueve la barra
@@ -198,7 +226,7 @@ export default function SkyMap({ onSelect }) {
               spacing={{ xs: 0.35, sm: 1.5 }}
               sx={{ alignItems: { sm: 'baseline' }, justifyContent: { md: 'flex-end' } }}
             >
-              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.69rem', textAlign: { md: 'right' } }}>
+              <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.4, fontSize: '0.69rem', textAlign: { md: 'right' } }}>
                 Composición ilustrada · Vía Láctea:{' '}
                 <Link href={skyImage.source} target="_blank" rel="noreferrer" color="inherit" sx={{ pointerEvents: 'auto' }}>
                   {skyImage.credit}
@@ -209,51 +237,27 @@ export default function SkyMap({ onSelect }) {
                 </Link>
                 {' · recorte monocromo'}
               </Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
-                Creado por{' '}
-                <Link href="https://github.com/Yojemr" target="_blank" rel="noreferrer" color="text.primary" sx={{ pointerEvents: 'auto' }}>
-                  Yojemr
-                </Link>
-              </Typography>
             </Stack>
           </Stack>
         </Stack>
-        <Menu
-          anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)} disableScrollLock
-          anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-          transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-          slotProps={{
-            list: { id: 'object-menu', 'aria-labelledby': 'object-picker' },
-            paper: { elevation: 0, sx: { bgcolor: '#151515', border: '1px solid', borderColor: 'divider', mb: 1, maxHeight: 'min(58svh, 520px)' } },
-          }}
-        >
-          {objectGroups.flatMap(({ id, title, objects: entries }) => [
-            <ListSubheader key={id} disableSticky sx={{ bgcolor: '#151515', color: 'text.secondary', lineHeight: '34px' }}>
-              {title}
-            </ListSubheader>,
-            ...entries.map((object) => (
-              <MenuItem
-                key={object.id}
-                onClick={() => {
-                  setMenuAnchor(null)
-                  goTo(objectFraction(object), 'auto')
-                  onSelect(object)
-                }}
-              >
-                <Box component="img" src={markerImageFor(object.id)} alt="" loading="lazy" sx={{ width: 35, height: 30, objectFit: 'contain', mr: 1.5 }} />
-                {object.name}
-              </MenuItem>
-            )),
-          ])}
-          <MenuItem
-            onClick={() => {
+        <Dialog id="object-menu" open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}
+          aria-labelledby="catalog-title" fullWidth maxWidth="md" slotProps={{ paper: { sx: {
+            bgcolor: '#0e0d0cf5', backgroundImage: 'none', border: '1px solid #ffffff21', borderRadius: 3,
+            m: 1, width: 'calc(100% - 16px)', maxHeight: '88svh',
+          } } }}>
+          <DialogTitle id="catalog-title" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            Catálogo celeste<Button onClick={() => setMenuAnchor(null)}>Cerrar</Button>
+          </DialogTitle>
+          <DialogContent>
+            <CatalogBrowser groups={objectGroups} onSelect={object => {
               setMenuAnchor(null)
-              goTo(1, 'auto')
-            }}
-          >
-            Por descubrir
-          </MenuItem>
-        </Menu>
+              const fraction = objectFraction(object)
+              if (fraction != null) goTo(fraction, 'auto')
+              onSelect(object)
+            }} />
+            <Button size="small" onClick={() => { setMenuAnchor(null); goTo(1, 'auto') }}>Por descubrir</Button>
+          </DialogContent>
+        </Dialog>
       </Box>
       <Box aria-hidden="true" sx={{ height: 'calc(var(--atlas-panorama-width) - 100cqw)' }} />
     </Box>

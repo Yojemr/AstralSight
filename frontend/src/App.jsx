@@ -7,6 +7,7 @@ import ExplorerPage from './features/explorer/pages/ExplorerPage'
 import SiteHeader from './shared/components/SiteHeader'
 import ViewErrorBoundary from './shared/components/ViewErrorBoundary'
 
+const OrbitalMap = lazy(() => import('./features/orbital/components/OrbitalMap'))
 const AuthPage = lazy(() => import('./features/auth/pages/AuthPage'))
 const ObservationsPage = lazy(() => import('./features/observations/pages/ObservationsPage'))
 const ModerationPage = lazy(() => import('./features/moderation/pages/ModerationPage'))
@@ -96,11 +97,12 @@ export default function App() {
   }
   return (
     <>
-      <SiteHeader immersive={pathname === '/'} user={user} dashboardPath={user ? dashboardFor(user) : null} onSignOut={signOut} />
+      <SiteHeader immersive={pathname === '/' || pathname === '/mapa'} user={user} dashboardPath={user ? dashboardFor(user) : null} onSignOut={signOut} />
       <ViewErrorBoundary key={pathname}>
         <Suspense fallback={<LinearProgress aria-label="Cargando vista" />}>
           <Routes>
             <Route index element={<ExplorerPage observations={observations} user={user} />} />
+            <Route path="mapa" element={<ExplorerPage MapView={OrbitalMap} observations={observations} user={user} />} />
             <Route path="esta-noche" element={<TonightPage observations={observations} user={user} />} />
             <Route path="ingresar" element={<AuthPage key="login" mode="login" {...authProps} />} />
             <Route path="registro" element={<AuthPage key="register" mode="register" {...authProps} />} />

@@ -7,12 +7,12 @@ import Typography from '@mui/material/Typography'
 export default function DiscoveryMarker({ onRestart }) {
   return (
     <Stack
-      component="section"
+      component="section" data-chrome=""
       aria-labelledby="discovery-title"
       spacing={1.3}
       sx={{
         position: 'absolute',
-        left: { xs: 'calc(100% + 23cqw)', sm: 'calc(100% + 38cqw)' },
+        left: { xs: 'calc(100% + 0cqw)', sm: 'calc(100% + 22cqw)' },
         top: { xs: 'min(52%, 100% - 225px)', sm: 'min(53%, 100% - 215px)' },
         translate: '-50% -50%',
         width: 'max-content', maxWidth: 'min(76cqw, 290px)', zIndex: 1,

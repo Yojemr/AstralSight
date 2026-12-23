@@ -38,6 +38,9 @@ jobs:
       - name: Revisar código
         run: npm run lint
 
+      - name: Probar el simulador orbital
+        run: npm test
+
       - name: Validar el backend
         run: npm --prefix ../backend run build
 

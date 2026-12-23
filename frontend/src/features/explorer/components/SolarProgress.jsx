@@ -22,11 +22,11 @@ const SolarIrradianceChart = memo(function SolarIrradianceChart() {
         position: 'absolute', inset: '0 0 15px', pointerEvents: 'none',
         '&::before, &::after': { content: '""', position: 'absolute', inset: 0 },
         '&::before': {
-          background: 'linear-gradient(180deg,#b6b6b6b8,#444a)',
+          background: 'linear-gradient(180deg,#eabc77a6,#bd823522)',
           clipPath: `polygon(${curveTop.join(', ')}, ${curve.at(-1).x}% 100%, 0 100%)`,
         },
         '&::after': {
-          bgcolor: '#d1d1d1',
+          bgcolor: '#e8bf82',
           clipPath: `polygon(${[...curveTop, ...curveBottom].join(', ')})`,
         },
       }}
@@ -47,6 +47,8 @@ export default function SolarProgress({ progress, goTo }) {
   return (
     <Box sx={{ flex: 1, minWidth: 0, height: 44, display: 'flex', alignItems: 'flex-end', position: 'relative' }}>
       <SolarIrradianceChart />
+      <Box aria-hidden="true" sx={{ position: 'absolute', bottom: 16, left: 0, right: 0, height: 5,
+        background: 'repeating-linear-gradient(90deg, #edd8b575 0 1px, transparent 1px 4%)' }} />
       <Slider
         aria-label="Avance del recorrido"
         getAriaValueText={(value) => `${Math.round(value)} % del recorrido`}
@@ -57,14 +59,14 @@ export default function SolarProgress({ progress, goTo }) {
         shiftStep={5}
         onChange={(_, value) => goTo(value / 100, 'auto')}
         sx={{
-          height: 4, p: '13px 0', color: '#eee', pointerEvents: 'auto',
+          height: 2, p: '13px 0', color: '#edc78d', pointerEvents: 'auto',
           '@media (pointer: coarse)': { p: '13px 0' },
           '& .MuiSlider-rail': { opacity: 1, bgcolor: '#585858' },
           '& .MuiSlider-track': { border: 0, transition: 'none' },
           '& .MuiSlider-thumb': {
             position: 'absolute', top: '50%', transform: 'translate(-50%, -50%)',
             width: 28, height: 28, display: 'grid', placeItems: 'center',
-            borderRadius: '50%', color: '#fff', bgcolor: '#141414',
+            borderRadius: '50%', color: '#ffe1ae', bgcolor: '#15110d', boxShadow: '-10px 0 22px #ffbf6566',
             '&.Mui-focusVisible': { outline: '2px solid #eee', outlineOffset: 2 },
           },
         }}

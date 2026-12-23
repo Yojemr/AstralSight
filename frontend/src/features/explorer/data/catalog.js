@@ -1,4 +1,6 @@
 import { atlasAsset } from '../../../shared/atlasAssets'
+import { eclipticRoute } from './zodiac'
+import { expandCatalog } from './atlasCatalog'
 
 const lunarCredit = 'NASA/Goddard Space Flight Center/Arizona State University'
 const cassiniCredit = 'NASA/JPL/Space Science Institute'
@@ -352,18 +354,32 @@ const deepSky = [
   },
 ]
 
-export const objectGroups = [
+const journey = [
   { id: 'solar', title: 'Sistema Solar', objects: solarSystem.sort((a, b) => a.orbitAu - b.orbitAu) },
   { id: 'constellations', title: 'Constelaciones', objects: constellations },
   { id: 'deepSky', title: 'Cielo profundo', objects: deepSky },
 ]
 
+export const objectGroups = expandCatalog(journey)
 export const objects = objectGroups.flatMap((group) => group.objects)
 
+const byId = new Map(objects.map(item => [item.id, item]))
+export const tourGroups = journey.map(group => {
+  const stops = group.objects.map(item => byId.get(item.id))
+  if (group.id === 'constellations') {
+    eclipticRoute.forEach((id, index) => stops.push({
+      ...byId.get(id), position: { y: index % 2 ? 53 : 46 }, size: 304,
+    }))
+  }
+  return { ...group, objects: stops }
+})
+export const tourObjects = tourGroups.flatMap(group => group.objects)
+
 export function markerImageFor(id) {
+  if (byId.get(id)?.extended) return byId.get(id).photos[0].image
   return atlasAsset(`markers/${id}.webp`)
 }
 
 export function getObject(id) {
-  return objects.find((object) => object.id === id)
+  return byId.get(id)
 }
